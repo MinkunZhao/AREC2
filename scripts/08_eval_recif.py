@@ -91,12 +91,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--judge", type=str, choices=["true", "false"], default="true",
                         help="Run official external LLM judge for item_understand/rec_reason")
-    parser.add_argument("--judge-model", type=str, default="gpt-4o-mini")
+    parser.add_argument("--judge-model", type=str, default="gemini-2.5-flash-lite")
     parser.add_argument("--judge-config", type=str,
                         default="./configs/judge_llm_config.json",
                         help="Path to judge LLM config (OpenAI-compatible format)")
     parser.add_argument("--enrich", type=str, choices=["true", "false"], default="true",
-                        help="Kept for compatibility. true changes the benchmark prompt and is not paper-comparable.")
+                        help="Use context cards for AREC^2; false disables cards for backbone/no-card evaluation.")
     return parser.parse_args()
 
 
@@ -886,13 +886,17 @@ def _judge_score_samples(
     task_name: str,
     save_dir: Path,
 ) -> dict[str, Any]:
+    if task_name == "item_understand":
+        from arec2.eval.item_understanding import evaluate_item_understanding
+        return evaluate_item_understanding(preds, refs, judge_client, save_dir)
+
     task_desc = _TASK_DESCRIPTIONS.get(task_name, "")
     scores: list[int] = []
     details: list[dict[str, Any]] = []
 
     for key in sorted(preds.keys(), key=int):
-        pred = preds[key][:500]
-        ref = refs.get(key, "")[:500]
+        pred = preds[key]
+        ref = refs.get(key, "")
         prompt = _LLM_JUDGE_PROMPT.format(task_desc=task_desc, reference=ref, response=pred)
         try:
             judge_reply = judge_client.generate(prompt)
@@ -911,9 +915,7 @@ def _judge_score_samples(
     )
     print(f"  {task_name} LLM Score = {avg:.4f} ({len(scores)} samples)")
 
-    if task_name == "rec_reason":
-        return {"llm_score": round(avg, 4)}
-    return {"macro_wip_double_weighted_f1": round(avg, 4)}
+    return {"llm_score": round(avg, 4)}
 
 
 def evaluate_llm_task(task_name: str, api=None) -> dict[str, Any] | None:
@@ -946,9 +948,6 @@ def evaluate_llm_task(task_name: str, api=None) -> dict[str, Any] | None:
 
 
 def main() -> None:
-    if args.enrich == "true":
-        print("[WARN] --enrich true is not paper-comparable; official RecIF eval uses raw benchmark prompts.")
-
     start = time.time()
     print("\n" + "=" * 72)
     print("RecIF Official-Style Evaluation")
