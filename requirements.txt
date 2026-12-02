@@ -26,6 +26,8 @@ scikit-learn>=1.3.0
 rank-bm25>=0.2.2
 jieba>=0.42.1
 sentence-transformers>=3.0.0
+bert-score>=0.3.13
+rich>=13.0.0
 
 # Config, LLM calls, caching, and utilities
 pyyaml>=6.0
