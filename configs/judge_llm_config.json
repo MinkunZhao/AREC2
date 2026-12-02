@@ -1,8 +1,8 @@
 {
-  "gpt-4o-mini": {
+  "gemini-2.5-flash-lite": {
     "api_key": "",
-    "base_url": "",
-    "model_name": "gpt-4o-mini",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "model_name": "gemini-2.5-flash-lite",
     "max_new_tokens": 10000,
     "temperature": 0.01,
     "max_retries": 3,
